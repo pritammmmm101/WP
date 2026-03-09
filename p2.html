@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pritam Lokanathan — Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f5f2eb;
+    --ink: #1a1712;
+    --accent: #c8461e;
+    --mid: #7a7468;
+    --paper: #ede9e0;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  #home { cursor: none; }
+
+  #sketch-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    pointer-events: auto;
+  }
+
+  #cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 9999;
+    transition: width 0.15s ease, height 0.15s ease;
+    mix-blend-mode: multiply;
+    opacity: 0;
+    transition: opacity 0.2s ease, width 0.15s ease, height 0.15s ease;
+  }
+  #cursor.visible { opacity: 1; }
+  #cursor.drawing { width: 18px; height: 18px; background: var(--ink); }
+
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 48px;
+    background: rgba(245,242,235,0.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(26,23,18,0.08);
+  }
+
+  .nav-logo {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.1rem;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: none;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 24px;
+    list-style: none;
+    align-items: center;
+  }
+
+  .nav-links a {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+    position: relative;
+    cursor: none;
+  }
+
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -3px; left: 0;
+    width: 0; height: 1px;
+    background: var(--accent);
+    transition: width 0.3s ease;
+  }
+  .nav-links a:hover::after { width: 100%; }
+
+  .nav-cv {
+    background: var(--ink) !important;
+    color: var(--bg) !important;
+    padding: 7px 16px !important;
+    border-radius: 100px;
+    letter-spacing: 0.08em !important;
+    transition: background 0.2s;
+  }
+  .nav-cv:hover { background: var(--accent) !important; }
+  .nav-cv::after { display: none !important; }
+
+
+
+  section { position: relative; z-index: 10; pointer-events: none; }
+  section * { pointer-events: auto; }
+
+  /* HERO */
+  #home { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 0 48px; position: relative; overflow: hidden; }
+  #home > *:not(#sketch-canvas) { position: relative; z-index: 2; pointer-events: none; }
+
+  .hero-eyebrow { font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mid); margin-bottom: 24px; opacity: 0; animation: fadeUp 0.8s 0.3s forwards; }
+
+  .hero-name { font-family: 'Instrument Serif', serif; font-size: clamp(5rem, 14vw, 13rem); line-height: 0.9; letter-spacing: -0.02em; opacity: 0; animation: fadeUp 0.9s 0.5s forwards; }
+  .hero-name em { font-style: italic; color: var(--accent); }
+
+  .hero-desc { margin-top: 36px; max-width: 420px; font-size: 0.8rem; line-height: 1.85; color: var(--mid); opacity: 0; animation: fadeUp 0.9s 0.8s forwards; }
+
+  .hero-hint { position: absolute; bottom: 48px; left: 48px; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mid); display: flex; align-items: center; gap: 10px; opacity: 0; animation: fadeUp 1s 1.2s forwards; }
+  .hero-hint::before { content: ''; display: block; width: 30px; height: 1px; background: var(--mid); }
+
+  /* ABOUT */
+  #about { min-height: 80vh; display: grid; grid-template-columns: 1fr 1fr; padding: 120px 48px; align-items: center; border-top: 1px solid rgba(26,23,18,0.1); }
+
+  .about-label { font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 20px; display: block; }
+
+  .about-heading { font-family: 'Instrument Serif', serif; font-size: clamp(2.5rem, 5vw, 4.5rem); line-height: 1.05; letter-spacing: -0.01em; }
+  .about-heading em { font-style: italic; color: var(--mid); }
+
+  .about-right { padding-left: 80px; }
+
+  .about-body { font-size: 0.8rem; line-height: 2; color: var(--mid); margin-bottom: 28px; }
+
+  .about-cv-link { display: inline-block; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; background: var(--ink); color: var(--bg); padding: 10px 22px; border-radius: 100px; text-decoration: none; cursor: none; transition: background 0.2s; margin-bottom: 28px; }
+  .about-cv-link:hover { background: var(--accent); }
+
+  .about-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .tag { font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid rgba(26,23,18,0.18); border-radius: 100px; padding: 5px 13px; color: var(--ink); transition: background 0.2s, border-color 0.2s; cursor: none; }
+  .tag:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  /* PROJECTS */
+  #projects { padding: 120px 48px; border-top: 1px solid rgba(26,23,18,0.1); }
+
+  .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; }
+
+  .section-title { font-family: 'Instrument Serif', serif; font-size: clamp(2rem, 4vw, 3.5rem); letter-spacing: -0.01em; line-height: 1; }
+
+  .section-count { font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mid); }
+
+  .section-sub { font-size: 0.75rem; color: var(--mid); line-height: 1.75; margin-bottom: 52px; max-width: 520px; }
+
+  .projects-list { display: flex; flex-direction: column; }
+
+  .project-item { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 36px; padding: 26px 0; border-bottom: 1px solid rgba(26,23,18,0.1); cursor: none; transition: padding-left 0.3s ease; position: relative; overflow: hidden; text-decoration: none; color: inherit; }
+
+  .project-item::before { content: ''; position: absolute; inset: 0; background: var(--paper); transform: translateX(-100%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); z-index: -1; }
+  .project-item:hover::before { transform: translateX(0); }
+  .project-item:hover { padding-left: 20px; }
+
+  .project-num { font-size: 0.62rem; letter-spacing: 0.1em; color: var(--mid); }
+
+  .project-name { font-family: 'Instrument Serif', serif; font-size: clamp(1.3rem, 2.2vw, 1.9rem); letter-spacing: -0.01em; display: block; margin-bottom: 4px; }
+
+  .project-desc { font-size: 0.7rem; color: var(--mid); line-height: 1.6; }
+
+  .project-meta { text-align: right; }
+  .project-type { display: block; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mid); margin-bottom: 4px; }
+  .project-lang { font-size: 0.6rem; color: var(--accent); }
+
+  .project-arrow { display: inline-block; margin-left: 10px; opacity: 0; transform: translateX(-8px); transition: opacity 0.3s, transform 0.3s; color: var(--accent); }
+  .project-item:hover .project-arrow { opacity: 1; transform: translateX(0); }
+
+  /* SKILLS */
+  #skills { padding: 100px 48px; border-top: 1px solid rgba(26,23,18,0.1); background: var(--paper); }
+
+  .skills-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 52px; }
+
+  .skill-block { background: var(--bg); padding: 38px 34px; transition: background 0.3s; }
+  .skill-block:hover { background: var(--ink); }
+  .skill-block:hover .skill-cat, .skill-block:hover .skill-items { color: var(--bg); }
+  .skill-block:hover .skill-label { color: rgba(245,242,235,0.35); }
+
+  .skill-label { font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; display: block; transition: color 0.3s; }
+  .skill-cat { font-family: 'Instrument Serif', serif; font-size: 1.4rem; margin-bottom: 14px; transition: color 0.3s; }
+  .skill-items { font-size: 0.72rem; line-height: 1.9; color: var(--mid); transition: color 0.3s; }
+
+  /* MATH */
+  #math { padding: 100px 48px; border-top: 1px solid rgba(26,23,18,0.1); }
+
+  .math-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; margin-top: 52px; max-width: 820px; }
+
+  .math-tool { background: var(--paper); padding: 38px 34px; }
+
+  .math-tool h3 { font-family: 'Instrument Serif', serif; font-size: 1.5rem; margin-bottom: 22px; letter-spacing: -0.01em; }
+
+  .math-tool input { width: 100%; padding: 9px 12px; margin-top: 9px; border-radius: 6px; border: 1px solid rgba(26,23,18,0.14); background: var(--bg); font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--ink); outline: none; transition: border-color 0.2s; cursor: none; }
+  .math-tool input:focus { border-color: var(--accent); }
+
+  .math-tool button { width: 100%; padding: 10px; margin-top: 11px; border-radius: 6px; background: var(--ink); color: var(--bg); border: none; font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: none; transition: background 0.2s; }
+  .math-tool button:hover { background: var(--accent); }
+
+  .math-result { margin-top: 12px; padding: 11px 12px; background: var(--bg); border-radius: 6px; min-height: 34px; font-size: 0.75rem; color: var(--mid); border: 1px solid rgba(26,23,18,0.07); }
+
+  /* BLOG */
+  #blogs { padding: 120px 48px; border-top: 1px solid rgba(26,23,18,0.1); }
+
+  .blogs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 52px; }
+
+  .blog-card { background: var(--paper); padding: 38px 34px; cursor: none; transition: background 0.3s; }
+  .blog-card:hover { background: var(--ink); }
+  .blog-card:hover .blog-title, .blog-card:hover .blog-excerpt { color: var(--bg); }
+  .blog-card:hover .blog-date, .blog-card:hover .blog-tag { color: rgba(245,242,235,0.38); border-color: rgba(245,242,235,0.14); }
+
+  .blog-date { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mid); margin-bottom: 18px; transition: color 0.3s; }
+  .blog-title { font-family: 'Instrument Serif', serif; font-size: 1.3rem; line-height: 1.22; margin-bottom: 13px; letter-spacing: -0.01em; transition: color 0.3s; }
+  .blog-excerpt { font-size: 0.73rem; line-height: 1.8; color: var(--mid); margin-bottom: 26px; transition: color 0.3s; }
+  .blog-tag { font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid rgba(26,23,18,0.18); border-radius: 100px; padding: 4px 11px; color: var(--mid); display: inline-block; transition: border-color 0.3s, color 0.3s; }
+
+  /* ACHIEVEMENTS */
+  #achievements { padding: 100px 48px; border-top: 1px solid rgba(26,23,18,0.1); background: var(--paper); }
+  .achievements-note { margin-top: 52px; font-size: 0.8rem; color: var(--mid); font-style: italic; }
+
+  /* CONTACT */
+  #contact { padding: 120px 48px; border-top: 1px solid rgba(26,23,18,0.1); background: var(--ink); color: var(--bg); }
+  #contact .section-title { color: var(--bg); }
+  #contact .section-count { color: rgba(245,242,235,0.3); }
+
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-top: 60px; align-items: start; }
+
+  .contact-left p { font-size: 0.8rem; line-height: 2; color: rgba(245,242,235,0.55); margin-bottom: 32px; }
+
+  .contact-email { font-family: 'Instrument Serif', serif; font-size: clamp(1.2rem, 2.2vw, 1.9rem); color: var(--bg); text-decoration: none; letter-spacing: -0.01em; display: block; margin-bottom: 28px; cursor: none; transition: color 0.2s; }
+  .contact-email:hover { color: var(--accent); }
+
+  .contact-links { display: flex; gap: 14px; list-style: none; flex-wrap: wrap; }
+  .contact-links a { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(245,242,235,0.48); text-decoration: none; cursor: none; border: 1px solid rgba(245,242,235,0.14); padding: 7px 16px; border-radius: 100px; transition: color 0.2s, border-color 0.2s; }
+  .contact-links a:hover { color: var(--bg); border-color: rgba(245,242,235,0.5); }
+
+  .contact-right { color: rgba(245,242,235,0.45); font-size: 0.76rem; line-height: 2.1; }
+
+  /* FOOTER */
+  footer { position: relative; z-index: 10; border-top: 1px solid rgba(245,242,235,0.07); padding: 28px 48px; display: flex; justify-content: space-between; align-items: center; background: var(--ink); }
+  .footer-name { font-family: 'Instrument Serif', serif; font-size: 1rem; color: var(--bg); }
+  .footer-copy { font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(245,242,235,0.28); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 900px) {
+    nav { padding: 16px 20px; }
+    .nav-links { gap: 14px; }
+    #home, #about, #projects, #skills, #math, #blogs, #achievements, #contact, footer { padding-left: 20px; padding-right: 20px; }
+    #about { grid-template-columns: 1fr; }
+    .about-right { padding-left: 0; margin-top: 44px; }
+    .skills-grid, .blogs-grid { grid-template-columns: 1fr; }
+    .math-grid { grid-template-columns: 1fr; }
+    .contact-grid { grid-template-columns: 1fr; gap: 36px; }
+    .project-item { grid-template-columns: 40px 1fr; }
+    .project-meta { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+
+
+
+<!-- Nav -->
+<nav>
+  <a href="#home" class="nav-logo">Pritam</a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#math">Math</a></li>
+    <li><a href="#blogs">Blog</a></li>
+    <li><a href="#achievements">Achievements</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="Pritam_Lokanathan_CV.docx" class="nav-cv" download>CV ↓</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="home">
+  <canvas id="sketch-canvas"></canvas>
+  <p class="hero-eyebrow">CS Student · University of York · UK</p>
+  <h1 class="hero-name">Prit<em>am</em></h1>
+  <p class="hero-desc">I love solving numbers, machine learning, and building clean software. Currently studying Computer Science at York and building things I care about.</p>
+  <div class="hero-hint">Hover &amp; draw · Then scroll</div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-left">
+    <span class="about-label reveal">About me</span>
+    <h2 class="about-heading reveal">Building things<br>that <em>matter.</em></h2>
+  </div>
+  <div class="about-right">
+    <p class="about-body reveal">
+      Hey, I'm Pritam — a Computer Science student at the University of York. I care about writing clean code, understanding systems from the ground up, and making things that actually work well.
+      <br/><br/>
+      My interests span web development, data engineering, and cloud computing. I'm always learning, and I try to write about it too.
+    </p>
+    <a href="Pritam_Lokanathan_CV.docx" class="about-cv-link reveal" download>Download CV ↓</a>
+    <div class="about-tags reveal">
+      <span class="tag">Python</span>
+      <span class="tag">Java</span>
+      <span class="tag">JavaScript</span>
+      <span class="tag">SQL</span>
+      <span class="tag">Web Dev</span>
+      <span class="tag">Data Eng.</span>
+      <span class="tag">Cloud</span>
+      <span class="tag">Git</span>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-header reveal">
+    <h2 class="section-title">Projects</h2>
+    <span class="section-count">04 works</span>
+  </div>
+  <p class="section-sub reveal">Code from my coursework and side projects. Click any row to download the source file.</p>
+  <div class="projects-list">
+
+    <a href="projects/ldn.py" class="project-item reveal" download>
+      <span class="project-num">01</span>
+      <div class="project-info">
+        <span class="project-name">LDN Underground<span class="project-arrow">↓</span></span>
+        <span class="project-desc">Dijkstra's shortest path algorithm for navigating the London Tube network</span>
+      </div>
+      <div class="project-meta">
+        <span class="project-type">Algorithms</span>
+        <span class="project-lang">Python</span>
+      </div>
+    </a>
+
+    <a href="projects/sorting.py" class="project-item reveal" download>
+      <span class="project-num">02</span>
+      <div class="project-info">
+        <span class="project-name">Sorting Algorithm<span class="project-arrow">↓</span></span>
+        <span class="project-desc">Robust bubble sort implementation with comprehensive error handling</span>
+      </div>
+      <div class="project-meta">
+        <span class="project-type">Algorithms</span>
+        <span class="project-lang">Python</span>
+      </div>
+    </a>
+
+    <a href="projects/filtering.py" class="project-item reveal" download>
+      <span class="project-num">03</span>
+      <div class="project-info">
+        <span class="project-name">Filtering Algorithm<span class="project-arrow">↓</span></span>
+        <span class="project-desc">Case-insensitive data filtering with input validation</span>
+      </div>
+      <div class="project-meta">
+        <span class="project-type">Data</span>
+        <span class="project-lang">Python</span>
+      </div>
+    </a>
+
+    <a href="projects/passwordgeneratoroop.java" class="project-item reveal" download>
+      <span class="project-num">04</span>
+      <div class="project-info">
+        <span class="project-name">Password Generator<span class="project-arrow">↓</span></span>
+        <span class="project-desc">OOP-based secure password generator with configurable constraints</span>
+      </div>
+      <div class="project-meta">
+        <span class="project-type">OOP</span>
+        <span class="project-lang">Java</span>
+      </div>
+    </a>
+
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="section-header reveal">
+    <h2 class="section-title">Skills</h2>
+  </div>
+  <div class="skills-grid">
+    <div class="skill-block reveal">
+      <span class="skill-label">Languages</span>
+      <p class="skill-cat">Code</p>
+      <p class="skill-items">Python · Java · HTML · CSS · JavaScript · SQL</p>
+    </div>
+    <div class="skill-block reveal">
+      <span class="skill-label">Tools & Frameworks</span>
+      <p class="skill-cat">Tooling</p>
+      <p class="skill-items">Git · GitHub · VS Code</p>
+    </div>
+    <div class="skill-block reveal">
+      <span class="skill-label">Areas of interest</span>
+      <p class="skill-cat">Interests</p>
+      <p class="skill-items">Web development · Data engineering · Cloud computing</p>
+    </div>
+  </div>
+</section>
+
+<!-- MATH TOOLS -->
+<section id="math">
+  <div class="section-header reveal">
+    <h2 class="section-title">Math Tools</h2>
+  </div>
+  <div class="math-grid">
+    <div class="math-tool reveal">
+      <h3>Number Converter</h3>
+      <input type="number" id="decimal-input" placeholder="Enter a decimal">
+      <button onclick="convertNumber()">Convert</button>
+      <div class="math-result" id="convert-result">Binary and hex will appear here</div>
+    </div>
+    <div class="math-tool reveal">
+      <h3>Distance Calculator</h3>
+      <input type="number" id="x1" placeholder="x₁">
+      <input type="number" id="y1" placeholder="y₁">
+      <input type="number" id="x2" placeholder="x₂">
+      <input type="number" id="y2" placeholder="y₂">
+      <button onclick="calculateDistance()">Calculate distance</button>
+      <div class="math-result" id="distance-result">Distance will appear here</div>
+    </div>
+  </div>
+</section>
+
+<!-- BLOG -->
+<section id="blogs">
+  <div class="section-header reveal">
+    <h2 class="section-title">Blog</h2>
+    <span class="section-count">02 posts</span>
+  </div>
+  <p class="section-sub reveal">Short notes on CS concepts — I write these to cement my understanding and share what I'm learning.</p>
+  <div class="blogs-grid">
+
+    <div class="blog-card reveal">
+      <p class="blog-date">10 February 2026</p>
+      <h3 class="blog-title">What is a CPU cache?</h3>
+      <p class="blog-excerpt">A CPU cache is a small, very fast type of memory inside the processor. It stores copies of frequently used data so the CPU doesn't have to wait for slower RAM — which makes programs run noticeably faster.</p>
+      <span class="blog-tag">Computer Architecture</span>
+    </div>
+
+    <div class="blog-card reveal">
+      <p class="blog-date">10 February 2026</p>
+      <h3 class="blog-title">Intro to normalisation in databases</h3>
+      <p class="blog-excerpt">Normalisation organises database tables so each one focuses on a single topic with minimal duplicated data. This keeps data consistent and far easier to maintain over time.</p>
+      <span class="blog-tag">Databases</span>
+    </div>
+
+    <div class="blog-card reveal" style="display:flex;flex-direction:column;justify-content:center;">
+      <p class="blog-date">More coming</p>
+      <h3 class="blog-title" style="color:var(--mid);font-style:italic;font-size:1.1rem;line-height:1.5;">I use this space to write short explanations of ideas from my modules so I remember them and can show my understanding.</h3>
+    </div>
+
+  </div>
+</section>
+
+<!-- ACHIEVEMENTS -->
+<section id="achievements">
+  <div class="section-header reveal">
+    <h2 class="section-title">Achievements</h2>
+  </div>
+  <p class="achievements-note reveal">Working on it — check back soon.</p>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-header reveal">
+    <h2 class="section-title">Contact</h2>
+  </div>
+  <div class="contact-grid">
+    <div class="contact-left reveal">
+      <p>Feel free to reach out — whether it's about a project, a collaboration, or just to say hello.</p>
+      <a href="mailto:pritam0001@gmail.com" class="contact-email">pritam0001@gmail.com</a>
+      <ul class="contact-links">
+        <li><a href="https://github.com/yourusername" target="_blank">GitHub ↗</a></li>
+        <li><a href="Pritam_Lokanathan_CV.docx" download>Download CV ↓</a></li>
+      </ul>
+    </div>
+    <div class="contact-right reveal">
+      <p>York, UK</p>
+      <p>University of York</p>
+      <p>Computer Science</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span class="footer-name">Pritam Lokanathan</span>
+  <span class="footer-copy">© 2026 · All rights reserved</span>
+</footer>
+
+<script>
+// CURSOR — only visible over hero
+const cursor = document.getElementById('cursor');
+const heroEl = document.getElementById('home');
+
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top  = e.clientY + 'px';
+  const rect = heroEl.getBoundingClientRect();
+  const inHero = e.clientY >= rect.top && e.clientY <= rect.bottom &&
+                 e.clientX >= rect.left && e.clientX <= rect.right;
+  cursor.classList.toggle('visible', inHero);
+});
+
+// CANVAS — hero section only
+const canvas = document.getElementById('sketch-canvas');
+const ctx = canvas.getContext('2d');
+const hero = heroEl;
+let drawing = false, lastX = 0, lastY = 0;
+const drawColor = '#1a1712', drawSize = 3;
+
+function resizeCanvas() {
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  canvas.width  = hero.offsetWidth;
+  canvas.height = hero.offsetHeight;
+  ctx.putImageData(imageData, 0, 0);
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function isInHero(clientY) {
+  const rect = hero.getBoundingClientRect();
+  return clientY >= rect.top && clientY <= rect.bottom;
+}
+
+function startDraw(x, y) {
+  if (!isInHero(y)) return;
+  drawing = true;
+  const rect = canvas.getBoundingClientRect();
+  [lastX, lastY] = [x - rect.left, y - rect.top];
+  cursor.classList.add('drawing');
+}
+
+function draw(x, y) {
+  if (!drawing) return;
+  if (!isInHero(y)) { stopDraw(); return; }
+  const rect = canvas.getBoundingClientRect();
+  const cx = x - rect.left, cy = y - rect.top;
+  ctx.beginPath();
+  ctx.moveTo(lastX, lastY);
+  ctx.lineTo(cx, cy);
+  ctx.strokeStyle = drawColor;
+  ctx.lineWidth = drawSize;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.7;
+  ctx.stroke();
+  [lastX, lastY] = [cx, cy];
+}
+
+function stopDraw() { drawing = false; cursor.classList.remove('drawing'); }
+
+canvas.addEventListener('mousedown', e => startDraw(e.clientX, e.clientY));
+document.addEventListener('mousemove', e => draw(e.clientX, e.clientY));
+document.addEventListener('mouseup', stopDraw);
+canvas.addEventListener('touchstart', e => { const t = e.touches[0]; startDraw(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!drawing) return; const t = e.touches[0]; draw(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
+document.addEventListener('touchend', stopDraw);
+
+// SCROLL REVEAL
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 70);
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// MATH
+function convertNumber() {
+  const val = Number(document.getElementById('decimal-input').value);
+  const res = document.getElementById('convert-result');
+  if (document.getElementById('decimal-input').value === '') { res.textContent = 'Please enter a number'; return; }
+  if (val < 0) { res.textContent = 'Enter a positive number'; return; }
+  res.innerHTML = 'Bin: ' + val.toString(2) + '&nbsp;&nbsp;|&nbsp;&nbsp;Hex: ' + val.toString(16).toUpperCase();
+}
+
+function calculateDistance() {
+  const x1 = Number(document.getElementById('x1').value);
+  const y1 = Number(document.getElementById('y1').value);
+  const x2 = Number(document.getElementById('x2').value);
+  const y2 = Number(document.getElementById('y2').value);
+  const d = Math.sqrt(Math.pow(x2-x1,2) + Math.pow(y2-y1,2));
+  document.getElementById('distance-result').textContent = 'Distance: ' + d.toFixed(4);
+}
+</script>
+</body>
+</html>
