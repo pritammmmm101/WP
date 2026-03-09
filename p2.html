@@ -43,10 +43,9 @@
     transform: translate(-50%, -50%);
     pointer-events: none;
     z-index: 9999;
-    transition: width 0.15s ease, height 0.15s ease;
+    transition: opacity 0.2s ease, width 0.15s ease, height 0.15s ease;
     mix-blend-mode: multiply;
     opacity: 0;
-    transition: opacity 0.2s ease, width 0.15s ease, height 0.15s ease;
   }
   #cursor.visible { opacity: 1; }
   #cursor.drawing { width: 18px; height: 18px; background: var(--ink); }
@@ -109,8 +108,6 @@
   }
   .nav-cv:hover { background: var(--accent) !important; }
   .nav-cv::after { display: none !important; }
-
-
 
   section { position: relative; z-index: 10; pointer-events: none; }
   section * { pointer-events: auto; }
@@ -238,9 +235,9 @@
 
   .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-top: 60px; align-items: start; }
 
-  .contact-left p { font-size: 0.8rem; line-height: 2; color: rgba(245,242,235,0.55); margin-bottom: 32px; }
+  .contact-left p { font-size: 0.8rem; line-height: 2; color: rgba(245,242,235,0.55); margin-bottom: 24px; }
 
-  .contact-email { font-family: 'Instrument Serif', serif; font-size: clamp(1.2rem, 2.2vw, 1.9rem); color: var(--bg); text-decoration: none; letter-spacing: -0.01em; display: block; margin-bottom: 28px; cursor: none; transition: color 0.2s; }
+  .contact-email { font-family: 'Instrument Serif', serif; font-size: clamp(1.2rem, 2.2vw, 1.9rem); color: var(--bg); text-decoration: none; letter-spacing: -0.01em; display: block; margin-top: 18px; margin-bottom: 24px; cursor: none; transition: color 0.2s; }
   .contact-email:hover { color: var(--accent); }
 
   .contact-links { display: flex; gap: 14px; list-style: none; flex-wrap: wrap; }
@@ -248,6 +245,51 @@
   .contact-links a:hover { color: var(--bg); border-color: rgba(245,242,235,0.5); }
 
   .contact-right { color: rgba(245,242,235,0.45); font-size: 0.76rem; line-height: 2.1; }
+
+  /* Simple form styling */
+  #contact-form div { margin-bottom: 14px; }
+  #contact-form label { display: block; font-size: 0.7rem; margin-bottom: 6px; color: rgba(245,242,235,0.8); }
+  #contact-form input,
+  #contact-form textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 6px;
+    border: 1px solid rgba(245,242,235,0.25);
+    background: transparent;
+    color: var(--bg);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    outline: none;
+  }
+  #contact-form input::placeholder,
+  #contact-form textarea::placeholder {
+    color: rgba(245,242,235,0.35);
+  }
+  #contact-form input:focus,
+  #contact-form textarea:focus {
+    border-color: var(--accent);
+  }
+  #submit-btn {
+    margin-top: 6px;
+    padding: 9px 18px;
+    border-radius: 100px;
+    border: none;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  #submit-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  #form-status {
+    margin-top: 10px;
+    font-size: 0.7rem;
+    color: rgba(245,242,235,0.75);
+  }
 
   /* FOOTER */
   footer { position: relative; z-index: 10; border-top: 1px solid rgba(245,242,235,0.07); padding: 28px 48px; display: flex; justify-content: space-between; align-items: center; background: var(--ink); }
@@ -279,8 +321,6 @@
 <body>
 
 <div id="cursor"></div>
-
-
 
 <!-- Nav -->
 <nav>
@@ -487,6 +527,29 @@
   <div class="contact-grid">
     <div class="contact-left reveal">
       <p>Feel free to reach out — whether it's about a project, a collaboration, or just to say hello.</p>
+
+      <!-- Contact Form -->
+      <form id="contact-form">
+        <div>
+          <label for="name">Your Name</label>
+          <input type="text" id="name" name="name" required
+                 placeholder="Jane Smith" />
+        </div>
+        <div>
+          <label for="email">Your Email</label>
+          <input type="email" id="email" name="email" required
+                 placeholder="jane@example.com" />
+        </div>
+        <div>
+          <label for="message">Message</label>
+          <textarea id="message" name="message" required
+                    placeholder="Say hello..." rows="5"></textarea>
+        </div>
+        <button type="submit" id="submit-btn">Send Message</button>
+        <p id="form-status"></p>
+      </form>
+
+      <!-- Optional direct email + links -->
       <a href="mailto:pritam0001@gmail.com" class="contact-email">pritam0001@gmail.com</a>
       <ul class="contact-links">
         <li><a href="https://github.com/yourusername" target="_blank">GitHub ↗</a></li>
@@ -603,6 +666,61 @@ function calculateDistance() {
   const d = Math.sqrt(Math.pow(x2-x1,2) + Math.pow(y2-y1,2));
   document.getElementById('distance-result').textContent = 'Distance: ' + d.toFixed(4);
 }
+
+/* === Supabase contact form JS === */
+/* Replace the placeholders with your actual Supabase project URL and anon key */
+const SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co";
+const SUPABASE_ANON = "YOUR-ANON-KEY-HERE";
+
+document.getElementById("contact-form").addEventListener("submit", async function (event) {
+  event.preventDefault(); // stop page reload
+
+  // Grab the form values
+  const name    = document.getElementById("name").value.trim();
+  const email   = document.getElementById("email").value.trim();
+  const message = document.getElementById("message").value.trim();
+  const btn     = document.getElementById("submit-btn");
+  const status  = document.getElementById("form-status");
+
+  // Disable button while we send
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+  status.textContent = "";
+
+  try {
+    // Call the Supabase REST API to insert a row
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/contact_messages`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON,
+          "Authorization": `Bearer ${SUPABASE_ANON}`,
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({ name, email, message })
+      }
+    );
+
+    if (response.ok) {
+      status.textContent = "✅ Message sent! I will be in touch soon.";
+      status.style.color = "#B7F5C0";
+      document.getElementById("contact-form").reset();
+    } else {
+      console.error("Supabase error:", await response.text());
+      status.textContent = "Something went wrong. Please try again.";
+      status.style.color = "#FECACA";
+    }
+  } catch (error) {
+    console.error("Network error:", error);
+    status.textContent = "Could not connect. Check your internet and try again.";
+    status.style.color = "#FECACA";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send Message";
+  }
+});
 </script>
 </body>
 </html>
