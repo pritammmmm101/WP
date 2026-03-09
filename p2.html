@@ -231,7 +231,6 @@
   /* CONTACT */
   #contact { padding: 120px 48px; border-top: 1px solid rgba(26,23,18,0.1); background: var(--ink); color: var(--bg); }
   #contact .section-title { color: var(--bg); }
-  #contact .section-count { color: rgba(245,242,235,0.3); }
 
   .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-top: 60px; align-items: start; }
 
@@ -246,7 +245,7 @@
 
   .contact-right { color: rgba(245,242,235,0.45); font-size: 0.76rem; line-height: 2.1; }
 
-  /* Simple form styling */
+  /* Contact form styling */
   #contact-form div { margin-bottom: 14px; }
   #contact-form label { display: block; font-size: 0.7rem; margin-bottom: 6px; color: rgba(245,242,235,0.8); }
   #contact-form input,
@@ -667,36 +666,32 @@ function calculateDistance() {
   document.getElementById('distance-result').textContent = 'Distance: ' + d.toFixed(4);
 }
 
-/* === Supabase contact form JS === */
-/* Replace the placeholders with your actual Supabase project URL and anon key */
-const SUPABASE_URL = "https://YOUR-PROJECT-REF.supabase.co";
-const SUPABASE_ANON = "YOUR-ANON-KEY-HERE";
+/* === Supabase contact form === */
+const SUPABASE_URL = "https://drnykxocvuclorfmlhuj.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_POZ2u0uqYJMtfi41aroyGg_1y11x3fO";
 
 document.getElementById("contact-form").addEventListener("submit", async function (event) {
-  event.preventDefault(); // stop page reload
+  event.preventDefault();
 
-  // Grab the form values
   const name    = document.getElementById("name").value.trim();
   const email   = document.getElementById("email").value.trim();
   const message = document.getElementById("message").value.trim();
   const btn     = document.getElementById("submit-btn");
   const status  = document.getElementById("form-status");
 
-  // Disable button while we send
   btn.disabled = true;
   btn.textContent = "Sending...";
   status.textContent = "";
+  status.style.color = "#FECACA";
 
   try {
-    // Call the Supabase REST API to insert a row
     const response = await fetch(
       `${SUPABASE_URL}/rest/v1/contact_messages`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "apikey": SUPABASE_ANON,
-          "Authorization": `Bearer ${SUPABASE_ANON}`,
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
           "Prefer": "return=minimal"
         },
         body: JSON.stringify({ name, email, message })
@@ -708,14 +703,13 @@ document.getElementById("contact-form").addEventListener("submit", async functio
       status.style.color = "#B7F5C0";
       document.getElementById("contact-form").reset();
     } else {
-      console.error("Supabase error:", await response.text());
+      const err = await response.text();
+      console.error("Supabase error:", err);
       status.textContent = "Something went wrong. Please try again.";
-      status.style.color = "#FECACA";
     }
   } catch (error) {
     console.error("Network error:", error);
-    status.textContent = "Could not connect. Check your internet and try again.";
-    status.style.color = "#FECACA";
+    status.textContent = "Could not connect to Supabase. Check URL / CORS.";
   } finally {
     btn.disabled = false;
     btn.textContent = "Send Message";
